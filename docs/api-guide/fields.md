@@ -47,8 +47,6 @@ If set, this gives the default value that will be used for the field if no input
 
 The `default` is not applied during partial update operations. In the partial update case only fields that are provided in the incoming data will have a validated value returned.
 
-If you're using [Model Serializer](https://www.django-rest-framework.org/api-guide/serializers/#modelserializer) and the corresponding `Model` field declares a `default`, it will be used as the serializer field default. This does not apply to relational fields such as `ForeignKey`: a model default on a relational field is expressed as a primary key value rather than a model instance, so it is not propagated and only causes the generated serializer field to be not required.
-
 May be set to a function or other callable, in which case the value will be evaluated each time it is used. When called, it will receive no arguments. If the callable has a `requires_context = True` attribute, then the serializer field will be passed as an argument.
 
 For example:
@@ -764,7 +762,7 @@ to the desired output.
         >>> instance = DataPoint(label='Example', x_coordinate=1, y_coordinate=2)
         >>> out_serializer = DataPointSerializer(instance)
         >>> out_serializer.data
-        ReturnDict([('label', 'Example'), ('coordinates', {'x': 1, 'y': 2})])
+        {'label': 'Example', 'coordinates': {'x': 1, 'y': 2}}
 
 * Unless our field is to be read-only, `to_internal_value` must map back to a dict
 suitable for updating our target object. With `source='*'`, the return from
@@ -781,9 +779,7 @@ suitable for updating our target object. With `source='*'`, the return from
         >>> in_serializer.is_valid()
         True
         >>> in_serializer.validated_data
-        OrderedDict([('label', 'Second Example'),
-                     ('y_coordinate', 4),
-                     ('x_coordinate', 3)])
+        {'label': 'Second Example', 'x_coordinate': 3, 'y_coordinate': 4}
 
 For completeness let's do the same thing again but with the nested serializer
 approach suggested above:
@@ -811,8 +807,7 @@ Serializing:
 
     >>> out_serializer = DataPointSerializer(instance)
     >>> out_serializer.data
-    ReturnDict([('label', 'testing'),
-                ('coordinates', OrderedDict([('x', 1), ('y', 2)]))])
+    {'label': 'Example', 'coordinates': {'x': 1, 'y': 2}}
 
 Deserializing:
 
@@ -820,9 +815,7 @@ Deserializing:
     >>> in_serializer.is_valid()
     True
     >>> in_serializer.validated_data
-    OrderedDict([('label', 'still testing'),
-                 ('x_coordinate', 3),
-                 ('y_coordinate', 4)])
+    {'label': 'Second Example', 'x_coordinate': 3, 'y_coordinate': 4}
 
 But we also get the built-in validation for free:
 
@@ -837,9 +830,8 @@ But we also get the built-in validation for free:
     >>> invalid_serializer.is_valid()
     False
     >>> invalid_serializer.errors
-    ReturnDict([('coordinates',
-                 {'x': ['A valid integer is required.'],
-                  'y': ['A valid integer is required.']})])
+    {'coordinates': {'x': [ErrorDetail(string='A valid integer is required.', code='invalid')],
+                     'y': [ErrorDetail(string='A valid integer is required.', code='invalid')]}}
 
 For this reason, the nested serializer approach would be the first to try. You
 would use the custom field approach when the nested serializer becomes infeasible
